@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StressSense</title>
+<meta name="description" content="StressSense — a multimodal stress awareness app for students and young professionals.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="scene s0" id="scene"></div>
+<div class="veil"></div>
+<div class="waves" aria-hidden="true">
+  <div class="glow g1"></div>
+  <div class="glow g2"></div>
+  <div class="wave-track w1">
+    <svg viewBox="0 0 1440 320" preserveAspectRatio="none"><path d="M0,160 C360,260 1080,60 1440,160 L1440,320 L0,320 Z"/></svg>
+    <svg viewBox="0 0 1440 320" preserveAspectRatio="none"><path d="M0,160 C360,260 1080,60 1440,160 L1440,320 L0,320 Z"/></svg>
+  </div>
+  <div class="wave-track w2">
+    <svg viewBox="0 0 1440 320" preserveAspectRatio="none"><path d="M0,190 C420,90 1020,290 1440,190 L1440,320 L0,320 Z"/></svg>
+    <svg viewBox="0 0 1440 320" preserveAspectRatio="none"><path d="M0,190 C420,90 1020,290 1440,190 L1440,320 L0,320 Z"/></svg>
+  </div>
+  <div class="wave-track w3">
+    <svg viewBox="0 0 1440 320" preserveAspectRatio="none"><path d="M0,140 C480,210 960,70 1440,140 L1440,320 L0,320 Z"/></svg>
+    <svg viewBox="0 0 1440 320" preserveAspectRatio="none"><path d="M0,140 C480,210 960,70 1440,140 L1440,320 L0,320 Z"/></svg>
+  </div>
+</div>
+
+<div class="app">
+  <header class="top">
+    <div class="brand">StressSense</div>
+    <div class="top-right">
+      <div class="mood" id="mood"><span class="dot" id="moodDot"></span><span id="moodText">No check-in yet</span></div>
+      <button class="ghost tab-btn active" id="tabChat" aria-label="Chat tab">Chat</button>
+      <button class="ghost tab-btn" id="tabDash" aria-label="Dashboard tab">My Progress</button>
+      <button class="ghost" id="sceneBtn" aria-label="Change background scene">Scene</button>
+    </div>
+  </header>
+
+  <!-- ===== CHAT TAB ===== -->
+  <main class="stage" id="panelChat">
+    <section class="chat glass" aria-label="Chat">
+      <div id="chatLog" role="log" aria-live="polite"></div>
+      <div class="chips" id="chips"></div>
+      <form id="chatForm" autocomplete="off">
+        <input id="chatInput" placeholder="What's on your mind?" aria-label="Message">
+        <button type="submit" class="primary">Send</button>
+      </form>
+    </section>
+
+    <aside class="side glass" aria-label="Check-ins">
+      <div class="side-block">
+        <h2>Check-ins</h2>
+        <label class="switch">
+          <input type="checkbox" id="autoToggle">
+          <span>Gentle camera check-ins</span>
+        </label>
+        <p class="note">While this tab is open, a frame is analysed every 2 minutes. Frames are never stored. If you stay tense for a while, I'll say hello.</p>
+        <label class="switch"><input type="checkbox" id="soundToggle" checked><span>Soft chime on check-in</span></label>
+        <video id="video" muted playsinline hidden></video>
+        <p class="note" id="sideStatus"></p>
+        <div class="btns side-grid">
+          <button id="checkNow">Check now</button>
+          <button id="fullBtn">Full check-in</button>
+        </div>
+        <button type="button" class="demo-stress-btn" id="demoStressBtn">
+          <span>Demo: Simulate High Stress</span>
+        </button>
+      </div>
+
+      <div class="side-block side-divider">
+        <div class="side-section-label">Calming Exercises</div>
+        <p class="note" style="margin:.1rem 0 .25rem">Open anytime, or auto-suggested when stress is high.</p>
+        <div class="btns side-ex-grid">
+          <button id="breatheBtn">Breathe</button>
+          <button id="groundBtn">5-4-3-2-1</button>
+          <button id="pmrBtn">PMR</button>
+        </div>
+      </div>
+
+      <div class="side-block side-divider">
+        <div class="side-section-label">Journal</div>
+        <div class="btns side-grid">
+          <button id="journalBtn">New entry</button>
+          <button type="button" class="side-history-btn" id="pastJournalsBtn">
+            <span>Past</span>
+            <span class="j-count" id="sideJournalCount">0</span>
+          </button>
+        </div>
+        <div class="privacy-pill">Private · Saved only on this device</div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ===== DASHBOARD TAB ===== -->
+  <main class="stage dash-stage" id="panelDash" hidden>
+    <section class="dash-full glass" aria-label="Stress Dashboard">
+      <div class="dash-header">
+        <div>
+          <h2>My Progress</h2>
+          <p class="note" style="margin:.2rem 0 0">Track check-in trends, recurring triggers, exercises, and past reflections.</p>
+        </div>
+        <div class="btns" style="margin-top:0">
+          <button id="demoDataBtn" class="primary">Load demo data</button>
+          <button id="clearDataBtn">Clear data</button>
+        </div>
+      </div>
+
+      <div class="dash-card">
+        <h3>Stress Trend <span class="note">(last 14 days)</span></h3>
+        <div id="trendChart" class="chart-area">
+          <svg id="trendSvg" viewBox="0 0 500 120" preserveAspectRatio="none" role="img" aria-label="Stress trend chart"></svg>
+        </div>
+        <div class="chart-legend">
+          <span class="leg calm">■ Calm</span>
+          <span class="leg neutral">■ Neutral</span>
+          <span class="leg tense">■ Stressed</span>
+        </div>
+      </div>
+
+      <div class="dash-grid-2">
+        <div class="dash-card">
+          <h3>Top Stress Triggers</h3>
+          <div id="triggerChart" class="trigger-bars"></div>
+          <p class="note" id="triggerEmpty" hidden>No journal entries yet. Use the Journal button to start tracking triggers.</p>
+        </div>
+
+        <div class="dash-card">
+          <h3>What Helps</h3>
+          <div id="interventionStats" class="interv-grid"></div>
+          <p class="note" id="intervEmpty" hidden>No exercises completed yet.</p>
+        </div>
+      </div>
+
+      <div class="dash-card">
+        <div class="dash-card-head">
+          <h3>Past Journal Entries</h3>
+          <button type="button" class="ghost small-btn" id="dashNewJournalBtn">+ New entry</button>
+        </div>
+        <div id="dashJournalList" class="j-history"></div>
+        <p class="note" id="dashJournalEmpty" hidden>No journal entries yet. Click "+ New entry" or "Load demo data" to preview.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ===== FULL CHECK-IN DIALOG ===== -->
+<dialog id="fullDialog">
+  <div class="dlg-head">
+    <h2>Full check-in</h2>
+    <button type="button" class="ghost" id="fullCancel" aria-label="Close">Close</button>
+  </div>
+  <p class="note">Do any or all three, then press Analyse. All three is most accurate.</p>
+  <section class="part" id="partFace">
+    <div class="part-head"><h3>Face</h3><span class="badge" id="faceBadge">Not captured</span></div>
+    <video id="fullVideo" muted playsinline hidden></video>
+    <img id="facePreview" alt="Your captured photo" hidden>
+    <div class="btns">
+      <button type="button" id="faceCamBtn">Open camera</button>
+      <button type="button" id="faceSnapBtn" disabled>Capture</button>
+    </div>
+  </section>
+  <section class="part" id="partVoice">
+    <div class="part-head"><h3>Voice</h3><span class="badge" id="voiceBadge">Not recorded</span></div>
+    <p class="note">Say a few sentences about your day. Recording lasts 4 seconds.</p>
+    <div class="btns"><button type="button" id="recBtn">Record</button></div>
+  </section>
+  <section class="part" id="partSurvey">
+    <div class="part-head"><h3>Survey</h3><span class="badge" id="surveyBadge">0 of 5</span></div>
+    <div id="survey"></div>
+  </section>
+  <p class="err" id="fullError"></p>
+  <div class="btns"><button type="button" class="primary" id="fullRun">Analyse</button></div>
+
+  <div id="xraySection" hidden>
+    <h3 class="xray-title">How it works — Pipeline X-ray</h3>
+    <div id="xrayStages" class="xray-grid"></div>
+  </div>
+</dialog>
+
+<!-- ===== BREATHING EXERCISE ===== -->
+<div class="breath" id="breath" hidden role="dialog" aria-modal="true" aria-label="Breathing exercise">
+  <div id="breathCircleWrap"><div class="orb" id="breathOrb"></div></div>
+  <p id="breathText">Breathe in</p>
+  <p id="breathCycle" class="note"></p>
+  <div class="btns" style="justify-content:center">
+    <button id="breathToggle" class="primary">Start</button>
+    <button id="breathClose" class="ghost">Close</button>
+  </div>
+</div>
+
+<!-- ===== GROUNDING EXERCISE ===== -->
+<div class="exercise-panel" id="groundPanel" hidden role="dialog" aria-modal="true" aria-label="Grounding exercise">
+  <h2>5-4-3-2-1 Grounding</h2>
+  <div id="groundContent" class="ground-step"></div>
+  <div class="btns" style="justify-content:center;margin-top:1rem">
+    <button id="groundNext" class="primary">Next</button>
+    <button id="groundClose" class="ghost">Close</button>
+  </div>
+</div>
+
+<!-- ===== PMR EXERCISE ===== -->
+<div class="exercise-panel" id="pmrPanel" hidden role="dialog" aria-modal="true" aria-label="Progressive muscle relaxation">
+  <h2>Progressive Muscle Relaxation</h2>
+  <p id="pmrStep" class="pmr-step"></p>
+  <div class="pmr-timer-wrap"><div id="pmrBar" class="pmr-bar"></div></div>
+  <p id="pmrCounter" class="note" style="text-align:center"></p>
+  <div class="btns" style="justify-content:center;margin-top:1rem">
+    <button id="pmrClose" class="ghost">Close</button>
+  </div>
+</div>
+
+<!-- ===== JOURNAL MODAL ===== -->
+<dialog id="journalDialog">
+  <div class="dlg-head">
+    <h2>Guided Journal</h2>
+    <button type="button" class="ghost" id="journalCancel" aria-label="Close journal">Close</button>
+  </div>
+
+  <div class="j-tabs" role="tablist">
+    <button type="button" class="j-tab active" id="jTabWrite" role="tab">New Entry</button>
+    <button type="button" class="j-tab" id="jTabHistory" role="tab">Past Entries <span class="j-count" id="jCountBadge">0</span></button>
+  </div>
+
+  <p class="note" id="journalPrivacyNote">Your entries are saved locally on this device only — never sent to any server.</p>
+
+  <form id="journalForm" autocomplete="off">
+    <label class="journal-label" for="jBothering">1. What's bothering you right now?</label>
+    <textarea id="jBothering" rows="3" placeholder="Write freely — there are no wrong answers…"></textarea>
+    <label class="journal-label" for="jTrigger">2. What do you think triggered this feeling?</label>
+    <textarea id="jTrigger" rows="3" placeholder="e.g. an upcoming exam, a conversation, lack of sleep…"></textarea>
+    <div class="btns" style="margin-top:1rem">
+      <button type="submit" class="primary">Reflect</button>
+    </div>
+  </form>
+
+  <div id="journalResult" hidden>
+    <div id="journalTriggerTags" class="trigger-tag-row"></div>
+    <div id="journalReflectionBox" class="reflection-box"></div>
+    <div class="btns" style="margin-top:1rem">
+      <button id="journalDone" class="primary">Done</button>
+    </div>
+  </div>
+
+  <div id="journalHistory" class="j-history" hidden></div>
+</dialog>
+
+<!-- ===== FEEDBACK PROMPT ===== -->
+<div id="feedbackPrompt" class="feedback-prompt" hidden role="dialog" aria-modal="true" aria-label="Exercise feedback">
+  <p>Did this help?</p>
+  <div class="btns" style="justify-content:center">
+    <button id="fbBetter" class="primary">Better</button>
+    <button id="fbSame">Same</button>
+    <button id="fbWorse">Worse</button>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
