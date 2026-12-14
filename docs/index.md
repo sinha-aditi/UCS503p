@@ -1,40 +1,30 @@
-﻿![Tiet Logo](assets/tiet-logo.svg){ .tiet-logo }
+![Tiet Logo](assets/tiet-logo.svg){ .tiet-logo }
 
 **UCS503: Software Engineering (Project)**  
 **TIET Patiala**
 
-# The Sum Function in C++
+# StressSense: Multimodal Stress Detection & Adaptive Wellness Assistant
 
 **Author(s)**:
 
-`(RGB)` Raghav B. Venkataramaiyer `<bv.raghav -at-
-thapar -dot- edu>`
+* Aditi Sinha (`1024030024`)
+* Sajneet Kaur Grewal (`1024030016`)
 
-This project creates a sum function in c++ as a sample
-to illustrate how to compile a shared library and
-distribute it for use along with the binary.
+StressSense is a privacy-first web application combining multimodal ML (**Face**, **Voice**, **Survey**) with a safety-guarded AI wellness chatbot (**DistilBERT** + **Google Gemini**) and adaptive calming interventions (**Breathing**, **5-4-3-2-1 Grounding**, **PMR**, and **Guided Journaling**).
 
-## Installation
+## Architecture Overview
 
-``` shell
-make -C code
-```
+| Component | Dataset | Model | Purpose |
+| :--- | :--- | :--- | :--- |
+| **Face** | FER2013 (~30k images) | 2D CNN (TensorFlow/Keras) | Facial expression stress scoring |
+| **Voice** | RAVDESS (2,880 clips) | CNN on 40 MFCCs (Librosa) | Vocal stress scoring |
+| **Survey** | instantQuestionnaires | 1D CNN (TensorFlow/Keras) | Self-reported stress scoring |
+| **Intent Router** | Custom wellness dataset (685 rows) | Fine-tuned DistilBERT | Intent routing & medical/off-topic guardrails |
+| **LLM** | Pre-trained | Google Gemini | Empathetic chat & journal trigger reflection |
 
-This will create create a folder `dist` in `code`
-folder, with following contents
+## Installation & Usage
 
-```
-dist
- +-lib
- |  \-libbvr_math.so
- +-bin
-    \-run
-```
-
-## Usage
-
-``` shell
-cd code
-export LD_LIBRARY_PATH=dist/lib
-./dist/bin/run
-```
+```shell
+python3 -m venv venv && source venv/bin/activate
+pip install -r requirements.txt
+./venv/bin/python3 -m uvicorn backend.app:app --host 127.0.0.1 --port 8000

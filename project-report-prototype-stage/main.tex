@@ -1,0 +1,52 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{titling}
+
+\makeatletter
+\newcommand{\BvrSetLabInstructor}[1]{\gdef\Bvr@LabInstructor{#1}}
+\newcommand{\Bvr@LabInstructor}{Dr. Raghav B. Venkataramaiyer}
+\newcommand{\BvrLabInstructorValue}{\Bvr@LabInstructor}
+\pretitle{\begin{center}\bfseries\fontsize{18bp}{18bp}\selectfont}
+\newcommand{\BvrSubtitle}[1]{\posttitle{\par\end{center}\begin{center}\large#1\end{center}\vskip 0.5em}}
+\makeatother
+\newcommand{\BvrHint}[1]{{\normalfont\normalsize\itshape\hfill #1}}
+
+\title{StressSense: Multimodal Stress Detection and Adaptive Wellness Assistant}
+\BvrSetLabInstructor{Dr. Raghav B. Venkataramaiyer}
+\BvrSubtitle{Project Report (Prototype Stage) for UCS503P \\ Submitted to: \BvrLabInstructorValue \\ \bfseries Thapar Institute of Engineering and Technology}
+\author{Aditi Sinha, CSED\thanks{Roll No: \texttt{1024030024}} \and Sajneet Kaur Grewal, CSED\thanks{Roll No: \texttt{1024030016}}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Overview and Prototype Scope \BvrHint{\ldots first usable increment}}
+StressSense is a privacy-first web application helping university students detect elevated stress early and access immediate calming interventions. The prototype delivers a complete vertical slice: live multimodal stress inference, a guarded wellness chatbot, and interactive breathing exercises served via FastAPI.
+
+\section{Prototype Architecture}
+\begin{itemize}[leftmargin=0.7cm]
+    \item \textbf{Frontend (HTML/CSS/JS):} Responsive web UI for webcam check-ins, microphone capture, 5-question survey, chat, and client-side \texttt{localStorage} persistence.
+    \item \textbf{Backend (FastAPI + Uvicorn):} Loads pre-trained TensorFlow/Keras models once at startup and serves \texttt{/api/predict}, \texttt{/api/chat}, and \texttt{/api/journal/analyze}.
+    \item \textbf{Privacy-by-Design:} Camera frames and audio clips are processed strictly in memory and never stored on disk.
+\end{itemize}
+
+\section{Multimodal ML Pipeline (Late Fusion)}
+Each modality runs independently and outputs a normalized stress probability in $[0,1]$, combined via late fusion across available modalities.
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Modality} & \textbf{Dataset} & \textbf{Features} & \textbf{Model} \\ \midrule
+Face & FER2013 ($\sim$30k) & $48\times48$ grayscale & 2D CNN (TensorFlow) \\
+Voice & RAVDESS (2,880) & 40 MFCCs (22.05 kHz) & CNN (Librosa + TF) \\
+Survey & instantQuestionnaires & 5 Likert responses & 1D CNN (TensorFlow) \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\section{Guardrails and Next Iteration}
+Messages pass through a 3-layer safety pipeline: deterministic crisis keyword check, fine-tuned DistilBERT intent router (685 examples) blocking \texttt{medical\_clinical} and \texttt{off\_topic} queries locally, and Google Gemini with offline rule-based fallback. The next iteration adds 5-4-3-2-1 Grounding, PMR, 3-level escalation, a Simulate High Stress demo mode, and a 30-test verification suite.
+
+\end{document}
