@@ -4,6 +4,7 @@
 \usepackage{enumitem}
 \usepackage{booktabs}
 \usepackage{titling}
+\usepackage{xcolor}
 
 \makeatletter
 \newcommand{\BvrSetLabInstructor}[1]{\gdef\Bvr@LabInstructor{#1}}
@@ -23,30 +24,71 @@
 \begin{document}
 \maketitle
 
-\section{Overview and Prototype Scope \BvrHint{\ldots first usable increment}}
-StressSense is a privacy-first web application helping university students detect elevated stress early and access immediate calming interventions. The prototype delivers a complete vertical slice: live multimodal stress inference, a guarded wellness chatbot, and interactive breathing exercises served via FastAPI.
-
-\section{Prototype Architecture}
+\section{Problem Statement \BvrHint{\ldots contextual relevance}}
+University students routinely experience acute academic and social stress, yet rarely seek support until burnout occurs. Existing wellness tools suffer from three structural gaps:
 \begin{itemize}[leftmargin=0.7cm]
-    \item \textbf{Frontend (HTML/CSS/JS):} Responsive web UI for webcam check-ins, microphone capture, 5-question survey, chat, and client-side \texttt{localStorage} persistence.
-    \item \textbf{Backend (FastAPI + Uvicorn):} Loads pre-trained TensorFlow/Keras models once at startup and serves \texttt{/api/predict}, \texttt{/api/chat}, and \texttt{/api/journal/analyze}.
-    \item \textbf{Privacy-by-Design:} Camera frames and audio clips are processed strictly in memory and never stored on disk.
+    \item \textbf{Single-modality bias:} Self-report surveys alone miss involuntary physiological cues, while passive camera/audio tools lack subjective context.
+    \item \textbf{Privacy reluctance:} Students avoid cloud-hosted mental health apps that upload facial images, voice recordings, or personal journals to remote servers.
+    \item \textbf{Unsafe generic chatbots:} Unconstrained LLMs can hallucinate clinical diagnoses or drift off-topic during vulnerable moments.
 \end{itemize}
 
-\section{Multimodal ML Pipeline (Late Fusion)}
-Each modality runs independently and outputs a normalized stress probability in $[0,1]$, combined via late fusion across available modalities.
+\section{Time-to-Value and Prototype Scope \BvrHint{\ldots first usable increment}}
+Following the UCS503P \emph{time-to-value} heuristic, the prototype prioritizes a working end-to-end vertical slice delivered within the first iteration window:
+\begin{itemize}[leftmargin=0.7cm]
+    \item Live multimodal stress inference combining facial, vocal, and survey inputs.
+    \item A safety-guarded conversational wellness assistant with deterministic crisis interception.
+    \item Interactive guided breathing exercises and client-side check-in history.
+\end{itemize}
+
+\section{Prototype System Architecture}
+The prototype uses a decoupled client--server design built on mature, production-ready engines:
+\begin{itemize}[leftmargin=0.7cm]
+    \item \textbf{Frontend (HTML/CSS/JavaScript):} Responsive glassmorphic UI providing webcam check-ins, microphone recording, a 5-question survey modal, chat interface, and browser \texttt{localStorage} persistence.
+    \item \textbf{Backend (FastAPI + Uvicorn):} Loads pre-trained TensorFlow/Keras models once at startup to minimize per-request latency and exposes stateless REST endpoints.
+    \item \textbf{Privacy-by-Design:} Camera frames and audio clips are processed strictly in memory and discarded immediately after inference; no personal media is written to disk.
+\end{itemize}
+
+\section{Multimodal ML Pipeline \BvrHint{\ldots late fusion}}
+Rather than concatenating raw pixels and audio waveforms, the prototype implements \textbf{decision-level (late) fusion}. Each modality runs independently and outputs a normalized stress probability in $[0, 1]$, which the backend aggregates across whichever modalities are submitted.
+
 \begin{table}[h]
 \centering
 \begin{tabular}{@{}llll@{}}
 \toprule
-\textbf{Modality} & \textbf{Dataset} & \textbf{Features} & \textbf{Model} \\ \midrule
-Face & FER2013 ($\sim$30k) & $48\times48$ grayscale & 2D CNN (TensorFlow) \\
-Voice & RAVDESS (2,880) & 40 MFCCs (22.05 kHz) & CNN (Librosa + TF) \\
-Survey & instantQuestionnaires & 5 Likert responses & 1D CNN (TensorFlow) \\ \bottomrule
+\textbf{Modality} & \textbf{Dataset} & \textbf{Features} & \textbf{Architecture} \\ \midrule
+Face & FER2013 ($\sim$30k images) & $48\times48$ grayscale & 2D CNN (TensorFlow/Keras) \\
+Voice & RAVDESS (2,880 clips) & 40 MFCCs (22.05 kHz, Librosa) & CNN (Conv1D/2D) \\
+Survey & instantQuestionnaires & 5 Likert-scale responses & 1D CNN (TensorFlow/Keras) \\ \bottomrule
 \end{tabular}
+\caption{Multimodal stress detection models integrated in the prototype.}
 \end{table}
 
-\section{Guardrails and Next Iteration}
-Messages pass through a 3-layer safety pipeline: deterministic crisis keyword check, fine-tuned DistilBERT intent router (685 examples) blocking \texttt{medical\_clinical} and \texttt{off\_topic} queries locally, and Google Gemini with offline rule-based fallback. The next iteration adds 5-4-3-2-1 Grounding, PMR, 3-level escalation, a Simulate High Stress demo mode, and a 30-test verification suite.
+\section{REST API Endpoints}
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Endpoint} & \textbf{Method} & \textbf{Function} \\ \midrule
+\texttt{/api/predict} & \texttt{POST} & Runs available Face/Voice/Survey models and returns fused score \\
+\texttt{/api/chat} & \texttt{POST} & Executes 3-layer guardrail pipeline and returns wellness response \\
+\texttt{/api/journal/analyze} & \texttt{POST} & Extracts stress triggers and brief empathetic reflection \\ \bottomrule
+\end{tabular}
+\caption{Core FastAPI endpoints implemented at the prototype stage.}
+\end{table}
+
+\section{3-Layer Chatbot Guardrail Pipeline}
+Every user message passes through three sequential safety gates before reaching the LLM:
+\begin{enumerate}[leftmargin=0.7cm]
+    \item \textbf{Layer 1 -- Deterministic Crisis Interception:} Keyword-based check independent of ML models that immediately surfaces campus and national crisis helplines.
+    \item \textbf{Layer 2 -- Fine-Tuned DistilBERT Intent Router:} Trained on 685 custom wellness examples; intercepts \texttt{medical\_clinical} and \texttt{off\_topic} queries locally without calling external APIs.
+    \item \textbf{Layer 3 -- Context-Aware Gemini LLM:} Valid wellness queries are forwarded to Google Gemini with the user's current stress level and conversation history, backed by a rule-based offline fallback.
+\end{enumerate}
+
+\section{Risks, Mitigations, and Next Iteration}
+\begin{itemize}[leftmargin=0.7cm]
+    \item \textbf{Cold-start latency:} TensorFlow model loading takes several seconds at boot; mitigated by pre-loading all models once in FastAPI lifespan startup.
+    \item \textbf{API downtime / missing keys:} Mitigated via graceful fallback responses so the chat never crashes during live demos.
+    \item \textbf{Planned Final Iteration:} Add 5-4-3-2-1 Grounding, Progressive Muscle Relaxation (PMR), a 3-level adaptive escalation engine, a Simulate High Stress demo toggle, and a 30-test automated verification suite.
+\end{itemize}
 
 \end{document}

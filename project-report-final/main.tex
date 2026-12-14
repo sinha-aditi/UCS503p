@@ -4,6 +4,7 @@
 \usepackage{enumitem}
 \usepackage{booktabs}
 \usepackage{titling}
+\usepackage{xcolor}
 
 \makeatletter
 \newcommand{\BvrSetLabInstructor}[1]{\gdef\Bvr@LabInstructor{#1}}
@@ -24,37 +25,69 @@
 \maketitle
 
 \section{Executive Summary}
-StressSense is a privacy-first web platform that detects student stress across three modalities (\textbf{Face}, \textbf{Voice}, \textbf{Survey}) and responds with adaptive calming interventions and a safety-guarded AI wellness assistant built with FastAPI, TensorFlow/Keras, DistilBERT, and Google Gemini.
+StressSense is a privacy-first web platform that detects student stress across three modalities (\textbf{Face}, \textbf{Voice}, and \textbf{Survey}) and responds with adaptive, evidence-based calming interventions and a safety-guarded AI wellness assistant. Built with FastAPI, TensorFlow/Keras, fine-tuned DistilBERT, and Google Gemini, the final system fulfills all UCS503P engineering heuristics: rapid iterative delivery, modular architecture, measurable safety and latency guarantees, and CI/CD-backed documentation.
 
-\section{System Architecture}
+\section{Problem Statement and Engineering Heuristics}
+Campus mental health support is often reactive rather than preventive. Students hesitate to use cloud wellness apps due to privacy concerns, while generic AI chatbots lack clinical guardrails. StressSense addresses these gaps using mature engineering engines (FastAPI, TensorFlow, Hugging Face Transformers, Librosa) to focus on workflow reliability, privacy, and measurable evaluation rather than speculative algorithm research.
+
+\section{Final System Architecture}
+The final release is organized into three cleanly separated layers:
 \begin{itemize}[leftmargin=0.7cm]
-    \item \textbf{Inference Layer:} Loads saved TensorFlow/Keras CNN weights once at boot for FER2013 ($48\times48$ grayscale 2D CNN), RAVDESS (40 MFCCs at 22.05 kHz), and instantQuestionnaires (1D CNN), combined via late fusion.
-    \item \textbf{Guardrail \& LLM Layer:} Combines deterministic crisis keyword detection, a fine-tuned DistilBERT router (685 examples) blocking \texttt{medical\_clinical} and \texttt{off\_topic} queries locally, and context-aware Gemini generation with graceful offline fallback.
-    \item \textbf{Frontend \& Persistence:} 3-section sidebar (Check-ins, Calming Exercises, Journal), stress trend/trigger dashboard, and a \textbf{Simulate High Stress} demo mode, with all user data kept in \texttt{localStorage}.
+    \item \textbf{Inference Layer (TensorFlow/Keras + Librosa):} Pre-loads saved CNN weights at server boot for FER2013 facial expression recognition ($48\times48$ grayscale 2D CNN), RAVDESS vocal stress analysis (40 MFCCs at 22.05 kHz), and instantQuestionnaires survey scoring (1D CNN). A late-fusion aggregator computes a unified stress score from any subset of available modalities.
+    \item \textbf{Guardrail \& Conversational Layer (DistilBERT + Gemini):} Enforces a 3-layer safety pipeline: (1) deterministic crisis keyword detection, (2) fine-tuned DistilBERT intent routing (685 custom wellness examples) blocking \texttt{medical\_clinical} and \texttt{off\_topic} prompts locally, and (3) context-aware Gemini generation with graceful offline fallback.
+    \item \textbf{Interactive Frontend \& Local Persistence:} Features gentle 2-minute webcam check-ins, full multimodal check-ins, a 3-section sidebar (Check-ins, Calming Exercises, Journal), an analytics dashboard (stress trend chart and trigger breakdown), and a \textbf{Simulate High Stress} demonstration mode. All user data remains exclusively in browser \texttt{localStorage}.
 \end{itemize}
 
-\section{Adaptive Interventions}
-\begin{enumerate}[leftmargin=0.7cm]
-    \item \textbf{Level 1:} Proactive nudge offering guided \textbf{Box Breathing}.
-    \item \textbf{Level 2:} \textbf{5-4-3-2-1 Grounding}, \textbf{Progressive Muscle Relaxation (PMR)}, and \textbf{Guided Journaling} with AI-extracted trigger tags.
-    \item \textbf{Level 3:} Surfaces recurring personal triggers from past journals and encourages campus counseling support.
-\end{enumerate}
-
-\section{Evaluation and Verification}
+\section{REST API Specification}
 \begin{table}[h]
 \centering
 \begin{tabular}{@{}lll@{}}
 \toprule
-\textbf{Criterion} & \textbf{Target} & \textbf{Observed Result} \\ \midrule
-Crisis Guardrail Recall & 100\% deterministic interception & Passed (Layer 1) \\
-Medical / Off-Topic Block & Local refusal without LLM call & Passed (DistilBERT) \\
-Inference Latency & $< 1$ s post-boot & $< 300$ ms locally \\
-Offline Resilience & Zero crashes without API key & Rule-based fallback \\
-Data Privacy & Zero server media storage & 100\% in-memory / local \\ \bottomrule
+\textbf{Endpoint} & \textbf{Method} & \textbf{Description} \\ \midrule
+\texttt{/api/predict} & \texttt{POST} & Accepts facial frame, audio blob, and/or survey; returns fused score \\
+\texttt{/api/chat} & \texttt{POST} & Runs 3-layer guardrail pipeline and returns empathetic guidance \\
+\texttt{/api/journal/analyze} & \texttt{POST} & Extracts recurring stress triggers and reflection from journal text \\
+\texttt{/health} & \texttt{GET} & Verifies model readiness and backend uptime for deployment checks \\ \bottomrule
 \end{tabular}
+\caption{Production REST API endpoints exposed by the FastAPI backend.}
 \end{table}
 
-\section{Conclusion}
-StressSense meets UCS503P engineering objectives with stateless backend inference, automated MkDocs CI/CD documentation, and verified safety guardrails.
+\section{Adaptive 3-Level Intervention Engine}
+When sustained elevated stress is detected---or manually triggered from the sidebar---StressSense escalates across three structured levels:
+\begin{enumerate}[leftmargin=0.7cm]
+    \item \textbf{Level 1 (Immediate Relief):} Proactive chat nudge offering guided \textbf{Box Breathing} with animated visual pacing.
+    \item \textbf{Level 2 (Grounding \& Physical Release):} Recommends \textbf{5-4-3-2-1 Sensory Grounding}, \textbf{Progressive Muscle Relaxation (PMR)}, and \textbf{Guided Journaling} with AI-extracted trigger tags.
+    \item \textbf{Level 3 (Personalized Escalation):} Surfaces recurring personal triggers from past journal entries and encourages connecting with campus counseling resources.
+\end{enumerate}
+
+\section{Evaluation and Verification \BvrHint{\ldots measurable outcomes}}
+System correctness, safety, and latency were verified using an automated 30-test verification suite (\texttt{tests/verify\_llm.py}) alongside live end-to-end testing:
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Evaluation Criterion} & \textbf{Target} & \textbf{Observed Result} \\ \midrule
+Crisis Guardrail Recall & 100\% deterministic interception & Passed (Layer 1 keyword check) \\
+Medical / Off-Topic Blocking & Local refusal without LLM call & Passed (DistilBERT router) \\
+Inference Latency (Post-Boot) & $< 1$ second per check-in & $< 300$ ms average locally \\
+Offline / API-Failure Resilience & Zero crashes on missing key & Graceful rule-based fallback \\
+Data Privacy & Zero server-side media storage & 100\% in-memory / \texttt{localStorage} \\ \bottomrule
+\end{tabular}
+\caption{Summary of final evaluation metrics.}
+\end{table}
+
+\section{Scalability, CI/CD, and Deployment Readiness}
+\begin{itemize}[leftmargin=0.7cm]
+    \item \textbf{Theoretical Scalability:} Stateless REST inference endpoints allow horizontal scaling behind a load balancer without shared session state.
+    \item \textbf{Operational Deployability:} The FastAPI backend and static frontend can be packaged into a single Docker container or deployed on standard cloud platforms with environment-injected API keys.
+    \item \textbf{CI/CD Automation:} Documentation and student journals are version-controlled in Git and automatically built and deployed via the repository's MkDocs GitHub Actions workflow on every push to \texttt{main}.
+\end{itemize}
+
+\section{Risks, Mitigations, and Future Work}
+\begin{itemize}[leftmargin=0.7cm]
+    \item \textbf{Lighting/Audio Noise:} Handled gracefully by late fusion---if camera or microphone quality is poor, the system falls back cleanly to remaining modalities.
+    \item \textbf{Browser Storage Limits:} Mitigated by storing lightweight JSON summaries rather than raw media in \texttt{localStorage}.
+    \item \textbf{Future Work:} Optional encrypted cloud sync, longitudinal weekly wellness summaries, and on-device ONNX/WebAssembly inference to eliminate server startup overhead.
+\end{itemize}
 
 \end{document}
